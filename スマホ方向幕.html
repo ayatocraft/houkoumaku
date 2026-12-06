@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>スマホ方向幕</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e0f12;--card:#1a1c21;--line:#2c2f37;--text:#eceef2;--sub:#9aa0ac;--accent:#ff9f1c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--bg:#f2f3f6;--card:#fff;--line:#d9dce3;--text:#16181d;--sub:#5d6471;--accent:#d97700}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
+body{overflow-x:hidden}
+#setup{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:20px;margin:6px 0 14px;font-family:"DotGothic16",sans-serif;color:var(--accent);letter-spacing:.05em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label.t{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
+input[type=text]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sw{position:relative;width:50px;height:30px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:2}
+.sw i{position:absolute;inset:0;border-radius:15px;background:var(--line);transition:.2s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--accent)}
+.sw input:checked+i::after{left:23px}
+.colors{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.chip{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.chip.on{border-color:var(--text);box-shadow:0 0 0 2px var(--accent)}
+.colors input[type=color]{width:38px;height:34px;border:none;background:none;padding:0}
+.pair{display:grid;gap:10px}
+.group{margin-bottom:14px}
+.group:last-child{margin-bottom:0}
+button.apply{width:100%;padding:15px;border:none;border-radius:12px;background:var(--accent);color:#111;font-size:17px;font-weight:700}
+.hint{font-size:12px;color:var(--sub);text-align:center;margin-top:10px}
+#preview{background:#000;border-radius:10px;padding:8px;margin-top:4px}
+#sign{display:none;position:fixed;inset:0;background:#000;z-index:99;padding:2.5vmin;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#sign.show{display:block}
+.board{position:relative;width:100%;height:100%;display:flex;gap:2.5vmin;background:#050505;overflow:hidden}
+.board.small{aspect-ratio:3/1;height:auto}
+.board::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at center,transparent 0 38%,rgba(0,0,0,.72) 62%);background-size:.9vmin .9vmin;z-index:3}
+.board.small::after{background-size:4px 4px}
+.type{flex:0 0 24%;display:flex;align-items:center;justify-content:center;border-right:2px solid rgba(255,255,255,.12);padding:0 1.5vmin;overflow:hidden}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.ln{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;padding:0 2vmin;font-family:"DotGothic16","Hiragino Sans",monospace;letter-spacing:.06em}
+.ln span,.type span{display:inline-block;white-space:nowrap;text-shadow:0 0 .8em currentColor}
+.l1{flex:22}.l2{flex:48}.l3{flex:30}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="setup">
+  <h1>方向幕アプリ</h1>
+
+  <div class="card row">
+    <div><b>種別を表示する</b><div style="font-size:12px;color:var(--sub)">快速・急行など</div></div>
+    <label class="sw"><input type="checkbox" id="useType" checked><i></i></label>
+  </div>
+
+  <div class="card pair">
+    <div class="group" id="g-type">
+      <label class="t">種別（例：快速）</label>
+      <input type="text" id="tType" value="快速">
+      <div class="colors" data-key="cType"></div>
+    </div>
+    <div class="group">
+      <label class="t">上段・メイン（例：中央線　特別）</label>
+      <input type="text" id="tUp" value="中央線">
+      <div class="colors" data-key="cUp"></div>
+    </div>
+    <div class="group">
+      <label class="t">行き先（例：東京）</label>
+      <input type="text" id="tDest" value="東京">
+      <div class="colors" data-key="cDest"></div>
+    </div>
+    <div class="group">
+      <label class="t">英語表記・下段（例：Tokyo）</label>
+      <input type="text" id="tEn" value="Tokyo">
+      <div class="colors" data-key="cEn"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="t">プレビュー</label>
+    <div id="preview"><div class="board small" id="pvBoard"></div></div>
+  </div>
+
+  <button class="apply" id="apply">適用して全画面表示</button>
+  <div class="hint">全画面中は画面を3回タップすると解除されます。横向きがおすすめです。</div>
+</div>
+
+<div id="sign"><div class="board" id="signBoard"></div></div>
+
+<script>
+(function(){
+  var PRESETS=[["白","#ffffff"],["青","#3da5ff"],["赤","#ff3b30"],["オレンジ","#ff9f1c"],["緑","#2ee86b"]];
+  var state={useType:true,cType:"#ff3b30",cUp:"#ff9f1c",cDest:"#ff9f1c",cEn:"#ffffff"};
+  var KEY="houkoumaku-v1";
+  var $=function(id){return document.getElementById(id)};
+  var texts={tType:$("tType"),tUp:$("tUp"),tDest:$("tDest"),tEn:$("tEn")};
+
+  try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){
+    Object.keys(state).forEach(function(k){if(s[k]!==undefined)state[k]=s[k]});
+    Object.keys(texts).forEach(function(k){if(typeof s[k]==="string")texts[k].value=s[k]});
+  }}catch(e){}
+  $("useType").checked=!!state.useType;
+
+  function save(){
+    try{var o={};Object.keys(state).forEach(function(k){o[k]=state[k]});
+    Object.keys(texts).forEach(function(k){o[k]=texts[k].value});
+    localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}
+  }
+
+  // colour pickers
+  document.querySelectorAll(".colors").forEach(function(box){
+    var key=box.dataset.key;
+    PRESETS.forEach(function(p){
+      var b=document.createElement("button");b.type="button";b.className="chip";b.title=p[0];b.setAttribute("aria-label",p[0]);
+      b.style.background=p[1];b.dataset.c=p[1];
+      b.onclick=function(){state[key]=p[1];refresh()};
+      box.appendChild(b);
+    });
+    var c=document.createElement("input");c.type="color";c.setAttribute("aria-label","カスタム色");
+    c.oninput=function(){state[key]=c.value;refresh()};
+    box.appendChild(c);
+  });
+
+  function sync(){
+    document.querySelectorAll(".colors").forEach(function(box){
+      var key=box.dataset.key;
+      box.querySelectorAll(".chip").forEach(function(b){b.classList.toggle("on",b.dataset.c.toLowerCase()===String(state[key]).toLowerCase())});
+      box.querySelector("input[type=color]").value=state[key];
+    });
+    $("g-type").classList.toggle("hide",!state.useType);
+  }
+
+  function build(board){
+    board.innerHTML="";
+    if(state.useType){
+      var t=document.createElement("div");t.className="type";
+      var sp=document.createElement("span");sp.textContent=texts.tType.value;sp.style.color=state.cType;
+      t.appendChild(sp);board.appendChild(t);
+    }
+    var m=document.createElement("div");m.className="main";
+    [["l1","tUp","cUp"],["l2","tDest","cDest"],["l3","tEn","cEn"]].forEach(function(r){
+      var d=document.createElement("div");d.className="ln "+r[0];
+      var sp=document.createElement("span");sp.textContent=texts[r[1]].value;sp.style.color=state[r[2]];
+      d.appendChild(sp);m.appendChild(d);
+    });
+    board.appendChild(m);
+    fit(board);
+  }
+
+  function fitEl(span,box,h){
+    var size=h*0.9;span.style.fontSize=size+"px";
+    var avail=box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)*2;
+    var guard=0;
+    while(span.scrollWidth>avail&&size>6&&guard++<80){size*=0.94;span.style.fontSize=size+"px"}
+  }
+  function fit(board){
+    board.querySelectorAll(".ln").forEach(function(d){fitEl(d.firstChild,d,d.clientHeight)});
+    var t=board.querySelector(".type");
+    if(t){fitEl(t.firstChild,t,Math.min(t.clientHeight*0.35,t.clientWidth))}
+  }
+
+  function refresh(){sync();build($("pvBoard"));save()}
+  Object.keys(texts).forEach(function(k){texts[k].addEventListener("input",refresh)});
+  $("useType").addEventListener("change",function(){state.useType=this.checked;refresh()});
+  window.addEventListener("resize",function(){
+    fit($("pvBoard"));
+    if($("sign").classList.contains("show"))fit($("signBoard"));
+  });
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refresh);
+  refresh();
+
+  // fullscreen sign
+  var sign=$("sign"),taps=0,timer=null;
+  function enter(){
+    build($("signBoard"));
+    sign.classList.add("show");
+    var el=document.documentElement;
+    try{(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el)}catch(e){}
+    try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(function(){})}catch(e){}
+    try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}
+    setTimeout(function(){fit($("signBoard"))},60);
+  }
+  function leave(){
+    sign.classList.remove("show");
+    try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}catch(e){}
+    try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
+  }
+  $("apply").addEventListener("click",enter);
+  sign.addEventListener("click",function(){
+    taps++;clearTimeout(timer);
+    if(taps>=3){taps=0;leave();return}
+    timer=setTimeout(function(){taps=0},700);
+  });
+})();
+</script>
+</body>
+</html>
