@@ -44,8 +44,9 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0}
 button.apply{width:100%;padding:15px;border:none;border-radius:12px;background:var(--accent);color:#111;font-size:17px;font-weight:700}
 .hint{font-size:12px;color:var(--sub);text-align:center;margin-top:10px}
 #preview{background:#000;border-radius:10px;padding:8px;margin-top:4px}
-#sign{display:none;position:fixed;inset:0;background:#000;z-index:99;padding:2.5vmin;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#sign{display:none;position:fixed;inset:0;background:#000;z-index:99;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #sign.show{display:block}
+#signBoard{position:absolute;top:max(2.5vmin,env(safe-area-inset-top,0px));bottom:max(2.5vmin,env(safe-area-inset-bottom,0px));left:max(2.5vmin,env(safe-area-inset-left,0px));right:max(2.5vmin,env(safe-area-inset-right,0px));width:auto;height:auto}
 .board{--dw:.6vmin;--pad:2vmin;--gap:2.5vmin;--dot:.9vmin;position:relative;width:100%;height:100%;display:flex;gap:var(--gap);background:#050505;overflow:hidden}
 .board.small{--dw:2px;--pad:6px;--gap:6px;--dot:4px;aspect-ratio:3/1;height:auto}
 .board::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at center,transparent 0 38%,rgba(0,0,0,.72) 62%);background-size:var(--dot) var(--dot);z-index:3}
@@ -53,7 +54,8 @@ button.apply{width:100%;padding:15px;border:none;border-radius:12px;background:v
 .type.adapt{flex:0 0 auto;max-width:46%}
 .type.fill{border-right:0}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
-.ln,.tl{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-family:"DotGothic16","Hiragino Sans",monospace;letter-spacing:.06em}
+.ln,.tl{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-family:"DotGothic16","Hiragino Sans",monospace;letter-spacing:.06em;line-height:1}
+.ln.scroll{justify-content:flex-start;padding:0}
 .ln{padding:0 var(--pad)}
 .ln span,.tl span{display:inline-block;white-space:nowrap;text-shadow:0 0 .8em currentColor}
 .l1{flex:22}.l2{flex:48}.l3{flex:30}
@@ -79,7 +81,7 @@ button.apply{width:100%;padding:15px;border:none;border-radius:12px;background:v
 var PRESETS=[["白","#ffffff"],["青","#3da5ff"],["赤","#ff3b30"],["オレンジ","#ff9f1c"],["緑","#2ee86b"]];
 var ELS=[["type","種別","快速"],["low","種別の下段","Rapid"],["up","上段・メイン","中央線"],["dest","行き先","東京"],["en","英語表記・下段","Tokyo"]];
 var KEY="houkoumaku-v2";
-var S={useType:true,useLow:false,fill:false,adaptive:false,interval:3,
+var S={useType:true,useLow:false,useUp:true,scrollMode:0,scrollSpeed:4,fill:false,adaptive:false,interval:3,
  col:{type:"#ff3b30",low:"#ffffff",up:"#ff9f1c",dest:"#ff9f1c",en:"#ffffff",div:"#555555",fill:"#ff3b30"},
  txt:{type:"快速",low:"Rapid",up:"中央線",dest:"東京",en:"Tokyo"},
  sw:{},swc:{},altTxt:{},
@@ -94,7 +96,7 @@ if(!(S.interval>=0.5))S.interval=3;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 var ctrls=[],VIS=[],EXTRA=[];
-function active(k){if(k==="type")return S.useType;if(k==="low")return S.useType&&S.useLow;return true}
+function active(k){if(k==="up")return S.useUp;if(k==="type")return S.useType;if(k==="low")return S.useType&&S.useLow;return true}
 function anySw(){return ELS.some(function(e){return active(e[0])&&S.sw[e[0]]})}
 
 /* colour control: presets + picker + RGB */
@@ -150,6 +152,17 @@ var seg=h("div","seg");
 });
 EXTRA.push(function(){seg.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",(b.dataset.v==="true")===S.adaptive)})});
 addBlock("種別と行き先の仕切り位置",seg,function(){return S.useType});
+addToggle("最上段を表示","上段・メインの行","useUp");
+var sm=h("div","seg");
+[["オフ",0],["長いときだけ",1],["常に",2]].forEach(function(o){
+  var b=h("button");b.type="button";b.textContent=o[0];b.dataset.v=String(o[1]);
+  b.onclick=function(){S.scrollMode=o[1];refresh()};sm.appendChild(b);
+});
+EXTRA.push(function(){sm.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",+b.dataset.v===S.scrollMode)})});
+addBlock("下段（英語表記）のスクロール",sm);
+var sp=h("input");sp.type="range";sp.min=1;sp.max=10;sp.step=1;sp.value=S.scrollSpeed;
+sp.oninput=function(){S.scrollSpeed=+sp.value;refresh()};
+addBlock("スクロール速度（右ほど速い）",sp,function(){return S.scrollMode>0});
 var iv=h("input");iv.type="number";iv.min=0.5;iv.step=0.5;iv.value=S.interval;
 iv.oninput=function(){var v=parseFloat(iv.value);if(v>=0.5){S.interval=v;setTimer();save()}};
 addBlock("切り替え間隔（秒）",iv);
@@ -188,8 +201,17 @@ function fitSpan(s,avail,size){
 }
 function fit(board){
   board.querySelectorAll(".ln").forEach(function(d){
-    var p=parseFloat(getComputedStyle(d).paddingLeft)||0;
-    fitSpan(d.firstChild,d.clientWidth-2*p,d.clientHeight*.9);
+    var p=parseFloat(getComputedStyle(d).paddingLeft)||0,s=d.firstChild,aw=d.clientWidth-2*p;
+    if(d.classList.contains("l3")&&S.scrollMode>0){
+      s.style.fontSize=d.clientHeight*.8+"px";
+      if(S.scrollMode===2||s.offsetWidth>aw){
+        d.classList.add("scroll");
+        var W=d.clientWidth,sw=s.offsetWidth,pps=Math.max(20,board.clientWidth*.04*S.scrollSpeed);
+        s.animate([{transform:"translateX("+W+"px)"},{transform:"translateX("+(-sw)+"px)"}],{duration:(W+sw)/pps*1000,iterations:Infinity});
+      }
+      return;
+    }
+    fitSpan(s,aw,d.clientHeight*.9);
   });
   var t=board.querySelector(".type");
   if(t){
@@ -212,7 +234,12 @@ function render(board,ph){
     board.appendChild(t);
   }
   var m=h("div","main");
-  [["l1","up"],["l2","dest"],["l3","en"]].forEach(function(r){m.appendChild(line("ln "+r[0],r[1]))});
+  [["l1","up"],["l2","dest"],["l3","en"]].forEach(function(r){
+    if(r[1]==="up"&&!S.useUp)return;
+    var d=line("ln "+r[0],r[1]);
+    if(!S.useUp&&r[1]==="dest")d.style.flex="62";
+    if(!S.useUp&&r[1]==="en")d.style.flex="38";
+    m.appendChild(d)});
   board.appendChild(m);
   fit(board);
 }
@@ -225,6 +252,7 @@ function tick(){var want=anySw()?phase^1:0;if(want!==phase){phase=want;draw()}}
 function setTimer(){clearInterval(tm);tm=setInterval(tick,Math.max(500,S.interval*1000))}
 pv.onclick=function(){if(anySw()){phase^=1;draw()}};
 window.addEventListener("resize",draw);
+if(window.ResizeObserver){var raf=0,ro=new ResizeObserver(function(){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)});ro.observe(pv);ro.observe(sb)}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
 setTimer();refresh();
 
@@ -236,7 +264,7 @@ function enter(){
   try{(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el)}catch(e){}
   try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(function(){})}catch(e){}
   try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}
-  draw();setTimeout(draw,250);
+  draw();setTimeout(draw,250);setTimeout(draw,800);
 }
 function leave(){
   sign.classList.remove("show");
