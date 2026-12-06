@@ -15,8 +15,12 @@ body{overflow-x:hidden}
 h1{font-size:20px;margin:6px 0 14px;font-family:"DotGothic16",sans-serif;color:var(--accent);letter-spacing:.05em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 label.t{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
-input[type=text]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+.sub{font-size:12px;color:var(--sub)}
+input[type=text],input[type=number]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.opt{padding:10px 0;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:none}
 .sw{position:relative;width:50px;height:30px;flex:none}
 .sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:2}
 .sw i{position:absolute;inset:0;border-radius:15px;background:var(--line);transition:.2s}
@@ -27,22 +31,31 @@ input[type=text]{width:100%;padding:11px;border-radius:10px;border:1px solid var
 .chip{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
 .chip.on{border-color:var(--text);box-shadow:0 0 0 2px var(--accent)}
 .colors input[type=color]{width:38px;height:34px;border:none;background:none;padding:0}
-.pair{display:grid;gap:10px}
-.group{margin-bottom:14px}
-.group:last-child{margin-bottom:0}
+.rgbbtn,.seg button{padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px}
+.rgbbtn.on,.seg button.on{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+.rgbp{margin-top:6px}
+.rgbrow{display:grid;grid-template-columns:18px 1fr 64px;gap:8px;align-items:center;margin-top:6px;font-size:13px;color:var(--sub)}
+.rgbrow input[type=number]{padding:6px;font-size:14px}
+.seg{display:flex;gap:8px}
+.swrow{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+.swrow input{width:20px;height:20px;accent-color:var(--accent)}
+.swpanel{margin-top:8px;padding:10px;border-left:3px solid var(--accent);display:grid;gap:8px;background:var(--bg);border-radius:0 10px 10px 0}
+.grouptitle{font-weight:700;margin-bottom:8px}
 button.apply{width:100%;padding:15px;border:none;border-radius:12px;background:var(--accent);color:#111;font-size:17px;font-weight:700}
 .hint{font-size:12px;color:var(--sub);text-align:center;margin-top:10px}
 #preview{background:#000;border-radius:10px;padding:8px;margin-top:4px}
 #sign{display:none;position:fixed;inset:0;background:#000;z-index:99;padding:2.5vmin;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #sign.show{display:block}
-.board{position:relative;width:100%;height:100%;display:flex;gap:2.5vmin;background:#050505;overflow:hidden}
-.board.small{aspect-ratio:3/1;height:auto}
-.board::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at center,transparent 0 38%,rgba(0,0,0,.72) 62%);background-size:.9vmin .9vmin;z-index:3}
-.board.small::after{background-size:4px 4px}
-.type{flex:0 0 24%;display:flex;align-items:center;justify-content:center;border-right:2px solid rgba(255,255,255,.12);padding:0 1.5vmin;overflow:hidden}
+.board{--dw:.6vmin;--pad:2vmin;--gap:2.5vmin;--dot:.9vmin;position:relative;width:100%;height:100%;display:flex;gap:var(--gap);background:#050505;overflow:hidden}
+.board.small{--dw:2px;--pad:6px;--gap:6px;--dot:4px;aspect-ratio:3/1;height:auto}
+.board::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at center,transparent 0 38%,rgba(0,0,0,.72) 62%);background-size:var(--dot) var(--dot);z-index:3}
+.type{flex:0 0 24%;display:flex;flex-direction:column;border-right:var(--dw) solid #555;padding:0 var(--pad);overflow:hidden}
+.type.adapt{flex:0 0 auto;max-width:46%}
+.type.fill{border-right:0}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
-.ln{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;padding:0 2vmin;font-family:"DotGothic16","Hiragino Sans",monospace;letter-spacing:.06em}
-.ln span,.type span{display:inline-block;white-space:nowrap;text-shadow:0 0 .8em currentColor}
+.ln,.tl{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-family:"DotGothic16","Hiragino Sans",monospace;letter-spacing:.06em}
+.ln{padding:0 var(--pad)}
+.ln span,.tl span{display:inline-block;white-space:nowrap;text-shadow:0 0 .8em currentColor}
 .l1{flex:22}.l2{flex:48}.l3{flex:30}
 .hide{display:none!important}
 </style>
@@ -50,150 +63,192 @@ button.apply{width:100%;padding:15px;border:none;border-radius:12px;background:v
 <body>
 <div id="setup">
   <h1>方向幕アプリ</h1>
-
-  <div class="card row">
-    <div><b>種別を表示する</b><div style="font-size:12px;color:var(--sub)">快速・急行など</div></div>
-    <label class="sw"><input type="checkbox" id="useType" checked><i></i></label>
-  </div>
-
-  <div class="card pair">
-    <div class="group" id="g-type">
-      <label class="t">種別（例：快速）</label>
-      <input type="text" id="tType" value="快速">
-      <div class="colors" data-key="cType"></div>
-    </div>
-    <div class="group">
-      <label class="t">上段・メイン（例：中央線　特別）</label>
-      <input type="text" id="tUp" value="中央線">
-      <div class="colors" data-key="cUp"></div>
-    </div>
-    <div class="group">
-      <label class="t">行き先（例：東京）</label>
-      <input type="text" id="tDest" value="東京">
-      <div class="colors" data-key="cDest"></div>
-    </div>
-    <div class="group">
-      <label class="t">英語表記・下段（例：Tokyo）</label>
-      <input type="text" id="tEn" value="Tokyo">
-      <div class="colors" data-key="cEn"></div>
-    </div>
-  </div>
-
+  <div class="card" id="opts"></div>
+  <div id="els"></div>
   <div class="card">
-    <label class="t">プレビュー</label>
+    <label class="t">プレビュー（切り替え設定時はタップでA/B確認）</label>
     <div id="preview"><div class="board small" id="pvBoard"></div></div>
   </div>
-
   <button class="apply" id="apply">適用して全画面表示</button>
   <div class="hint">全画面中は画面を3回タップすると解除されます。横向きがおすすめです。</div>
 </div>
-
 <div id="sign"><div class="board" id="signBoard"></div></div>
 
 <script>
 (function(){
-  var PRESETS=[["白","#ffffff"],["青","#3da5ff"],["赤","#ff3b30"],["オレンジ","#ff9f1c"],["緑","#2ee86b"]];
-  var state={useType:true,cType:"#ff3b30",cUp:"#ff9f1c",cDest:"#ff9f1c",cEn:"#ffffff"};
-  var KEY="houkoumaku-v1";
-  var $=function(id){return document.getElementById(id)};
-  var texts={tType:$("tType"),tUp:$("tUp"),tDest:$("tDest"),tEn:$("tEn")};
+var PRESETS=[["白","#ffffff"],["青","#3da5ff"],["赤","#ff3b30"],["オレンジ","#ff9f1c"],["緑","#2ee86b"]];
+var ELS=[["type","種別","快速"],["low","種別の下段","Rapid"],["up","上段・メイン","中央線"],["dest","行き先","東京"],["en","英語表記・下段","Tokyo"]];
+var KEY="houkoumaku-v2";
+var S={useType:true,useLow:false,fill:false,adaptive:false,interval:3,
+ col:{type:"#ff3b30",low:"#ffffff",up:"#ff9f1c",dest:"#ff9f1c",en:"#ffffff",div:"#555555",fill:"#ff3b30"},
+ txt:{type:"快速",low:"Rapid",up:"中央線",dest:"東京",en:"Tokyo"},
+ sw:{},swc:{},altTxt:{},
+ altCol:{type:"#ffffff",low:"#ff9f1c",up:"#ffffff",dest:"#ffffff",en:"#ff9f1c"}};
+var $=function(id){return document.getElementById(id)};
+function h(t,c){var e=document.createElement(t);if(c)e.className=c;return e}
+function hex(c){return "#"+c.map(function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}
+function rgb(x){x=String(x).replace("#","");return [0,2,4].map(function(i){return parseInt(x.substr(i,2),16)||0})}
+function merge(d,s){for(var k in s){if(s[k]&&typeof s[k]==="object"&&d[k]&&typeof d[k]==="object")merge(d[k],s[k]);else d[k]=s[k]}}
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved)merge(S,saved)}catch(e){}
+if(!(S.interval>=0.5))S.interval=3;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
-  try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){
-    Object.keys(state).forEach(function(k){if(s[k]!==undefined)state[k]=s[k]});
-    Object.keys(texts).forEach(function(k){if(typeof s[k]==="string")texts[k].value=s[k]});
-  }}catch(e){}
-  $("useType").checked=!!state.useType;
+var ctrls=[],VIS=[],EXTRA=[];
+function active(k){if(k==="type")return S.useType;if(k==="low")return S.useType&&S.useLow;return true}
+function anySw(){return ELS.some(function(e){return active(e[0])&&S.sw[e[0]]})}
 
-  function save(){
-    try{var o={};Object.keys(state).forEach(function(k){o[k]=state[k]});
-    Object.keys(texts).forEach(function(k){o[k]=texts[k].value});
-    localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}
-  }
-
-  // colour pickers
-  document.querySelectorAll(".colors").forEach(function(box){
-    var key=box.dataset.key;
-    PRESETS.forEach(function(p){
-      var b=document.createElement("button");b.type="button";b.className="chip";b.title=p[0];b.setAttribute("aria-label",p[0]);
-      b.style.background=p[1];b.dataset.c=p[1];
-      b.onclick=function(){state[key]=p[1];refresh()};
-      box.appendChild(b);
-    });
-    var c=document.createElement("input");c.type="color";c.setAttribute("aria-label","カスタム色");
-    c.oninput=function(){state[key]=c.value;refresh()};
-    box.appendChild(c);
+/* colour control: presets + picker + RGB */
+function colorCtl(get,set){
+  var box=h("div"),w=h("div","colors"),pn=h("div","rgbp hide");
+  var chips=PRESETS.map(function(p){
+    var b=h("button","chip");b.type="button";b.title=p[0];b.setAttribute("aria-label",p[0]);
+    b.style.background=p[1];b.dataset.c=p[1];b.onclick=function(){set(p[1]);refresh()};w.appendChild(b);return b});
+  var cp=h("input");cp.type="color";cp.setAttribute("aria-label","カスタム色");
+  cp.oninput=function(){set(cp.value);refresh()};w.appendChild(cp);
+  var rb=h("button","rgbbtn");rb.type="button";rb.textContent="RGB";
+  rb.onclick=function(){pn.classList.toggle("hide");rb.classList.toggle("on")};w.appendChild(rb);
+  var ins=["R","G","B"].map(function(n,i){
+    var row=h("label","rgbrow"),nm=h("span"),r=h("input"),nu=h("input");
+    nm.textContent=n;r.type="range";r.min=0;r.max=255;nu.type="number";nu.min=0;nu.max=255;
+    function on(src){return function(){var v=Math.max(0,Math.min(255,parseInt(src.value)||0));var c=rgb(get());c[i]=v;set(hex(c));refresh()}}
+    r.oninput=on(r);nu.oninput=on(nu);
+    row.appendChild(nm);row.appendChild(r);row.appendChild(nu);pn.appendChild(row);return [r,nu]});
+  box.appendChild(w);box.appendChild(pn);
+  ctrls.push(function(){
+    var c=String(get()).toLowerCase(),v=rgb(c);
+    chips.forEach(function(b){b.classList.toggle("on",b.dataset.c===c)});
+    cp.value=c;
+    ins.forEach(function(p,i){if(document.activeElement!==p[0])p[0].value=v[i];if(document.activeElement!==p[1])p[1].value=v[i]});
   });
+  return box;
+}
 
-  function sync(){
-    document.querySelectorAll(".colors").forEach(function(box){
-      var key=box.dataset.key;
-      box.querySelectorAll(".chip").forEach(function(b){b.classList.toggle("on",b.dataset.c.toLowerCase()===String(state[key]).toLowerCase())});
-      box.querySelector("input[type=color]").value=state[key];
-    });
-    $("g-type").classList.toggle("hide",!state.useType);
-  }
+/* option card */
+var opts=$("opts");
+function addToggle(title,sub,key,vf,after){
+  var r=h("div","row opt");
+  r.innerHTML='<div><b>'+title+'</b><div class="sub">'+sub+'</div></div><label class="sw"><input type="checkbox"><i></i></label>';
+  var cb=r.querySelector("input");cb.checked=!!S[key];
+  cb.onchange=function(){S[key]=cb.checked;if(after)after();refresh()};
+  opts.appendChild(r);if(vf)VIS.push([r,vf]);return r;
+}
+function addBlock(title,child,vf){
+  var d=h("div","opt"),l=h("label","t");l.textContent=title;d.appendChild(l);d.appendChild(child);
+  opts.appendChild(d);if(vf)VIS.push([d,vf]);return d;
+}
+addToggle("種別を表示","快速・急行など","useType");
+addToggle("種別の下段を表示","種別の英語表記など","useLow",function(){return S.useType});
+addToggle("種別を塗りつぶす","塗りつぶすと仕切りはなくなります","fill",function(){return S.useType},function(){
+  if(S.fill){["type","low"].forEach(function(k){if(S.col[k].toLowerCase()===S.col.fill.toLowerCase())S.col[k]="#ffffff"})}
+});
+addBlock("塗りつぶしの色",colorCtl(function(){return S.col.fill},function(v){S.col.fill=v}),function(){return S.useType&&S.fill});
+addBlock("仕切りの色",colorCtl(function(){return S.col.div},function(v){S.col.div=v}),function(){return S.useType&&!S.fill});
+var seg=h("div","seg");
+[["固定",false],["文字に合わせる",true]].forEach(function(o){
+  var b=h("button");b.type="button";b.textContent=o[0];b.dataset.v=String(o[1]);
+  b.onclick=function(){S.adaptive=o[1];refresh()};seg.appendChild(b);
+});
+EXTRA.push(function(){seg.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",(b.dataset.v==="true")===S.adaptive)})});
+addBlock("種別と行き先の仕切り位置",seg,function(){return S.useType});
+var iv=h("input");iv.type="number";iv.min=0.5;iv.step=0.5;iv.value=S.interval;
+iv.oninput=function(){var v=parseFloat(iv.value);if(v>=0.5){S.interval=v;setTimer();save()}};
+addBlock("切り替え間隔（秒）",iv);
 
-  function build(board){
-    board.innerHTML="";
-    if(state.useType){
-      var t=document.createElement("div");t.className="type";
-      var sp=document.createElement("span");sp.textContent=texts.tType.value;sp.style.color=state.cType;
-      t.appendChild(sp);board.appendChild(t);
-    }
-    var m=document.createElement("div");m.className="main";
-    [["l1","tUp","cUp"],["l2","tDest","cDest"],["l3","tEn","cEn"]].forEach(function(r){
-      var d=document.createElement("div");d.className="ln "+r[0];
-      var sp=document.createElement("span");sp.textContent=texts[r[1]].value;sp.style.color=state[r[2]];
-      d.appendChild(sp);m.appendChild(d);
-    });
-    board.appendChild(m);
-    fit(board);
-  }
+/* per-element groups */
+var elsBox=$("els");
+ELS.forEach(function(e){
+  var k=e[0],g=h("div","card");
+  var tt=h("div","grouptitle");tt.textContent=e[1];g.appendChild(tt);
+  var ti=h("input");ti.type="text";ti.value=S.txt[k];ti.placeholder="例："+e[2];
+  ti.oninput=function(){S.txt[k]=ti.value;refresh()};g.appendChild(ti);
+  g.appendChild(colorCtl(function(){return S.col[k]},function(v){S.col[k]=v}));
+  var sr=h("label","swrow"),cb=h("input"),st=h("span");
+  cb.type="checkbox";cb.checked=!!S.sw[k];st.textContent="この項目を切り替える（A↔B）";
+  sr.appendChild(cb);sr.appendChild(st);g.appendChild(sr);
+  var pn=h("div","swpanel");
+  var at=h("input");at.type="text";at.value=S.altTxt[k]||"";at.placeholder="切り替え後の文字（空欄なら同じ文字）";
+  at.oninput=function(){S.altTxt[k]=at.value;refresh()};pn.appendChild(at);
+  var cr=h("label","swrow"),cc=h("input"),ct=h("span");
+  cr.style.marginTop="0";cc.type="checkbox";cc.checked=!!S.swc[k];ct.textContent="文字色も切り替える";
+  cr.appendChild(cc);cr.appendChild(ct);pn.appendChild(cr);
+  var ac=colorCtl(function(){return S.altCol[k]},function(v){S.altCol[k]=v});pn.appendChild(ac);
+  g.appendChild(pn);
+  cb.onchange=function(){S.sw[k]=cb.checked;refresh()};
+  cc.onchange=function(){S.swc[k]=cc.checked;refresh()};
+  VIS.push([g,function(){return active(k)}]);
+  VIS.push([pn,function(){return !!S.sw[k]}]);
+  VIS.push([ac,function(){return !!S.swc[k]}]);
+  elsBox.appendChild(g);
+});
 
-  function fitEl(span,box,h){
-    var size=h*0.9;span.style.fontSize=size+"px";
-    var avail=box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)*2;
-    var guard=0;
-    while(span.scrollWidth>avail&&size>6&&guard++<80){size*=0.94;span.style.fontSize=size+"px"}
-  }
-  function fit(board){
-    board.querySelectorAll(".ln").forEach(function(d){fitEl(d.firstChild,d,d.clientHeight)});
-    var t=board.querySelector(".type");
-    if(t){fitEl(t.firstChild,t,Math.min(t.clientHeight*0.35,t.clientWidth))}
-  }
-
-  function refresh(){sync();build($("pvBoard"));save()}
-  Object.keys(texts).forEach(function(k){texts[k].addEventListener("input",refresh)});
-  $("useType").addEventListener("change",function(){state.useType=this.checked;refresh()});
-  window.addEventListener("resize",function(){
-    fit($("pvBoard"));
-    if($("sign").classList.contains("show"))fit($("signBoard"));
+/* render */
+function fitSpan(s,avail,size){
+  s.style.fontSize=size+"px";var g=0;
+  while(s.offsetWidth>avail&&size>5&&g++<90){size*=.94;s.style.fontSize=size+"px"}
+}
+function fit(board){
+  board.querySelectorAll(".ln").forEach(function(d){
+    var p=parseFloat(getComputedStyle(d).paddingLeft)||0;
+    fitSpan(d.firstChild,d.clientWidth-2*p,d.clientHeight*.9);
   });
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refresh);
-  refresh();
+  var t=board.querySelector(".type");
+  if(t){
+    var cs=getComputedStyle(t),p=parseFloat(cs.paddingLeft)||0,bw=parseFloat(cs.borderRightWidth)||0;
+    var ad=t.classList.contains("adapt");
+    var avail=(ad?board.clientWidth*.46:t.clientWidth)-2*p-bw;
+    t.querySelectorAll(".tl").forEach(function(d){fitSpan(d.firstChild,avail,d.clientHeight*(ad?.62:.9))});
+  }
+}
+function render(board,ph){
+  board.innerHTML="";
+  function tx(k){return S.sw[k]&&ph&&S.altTxt[k]?S.altTxt[k]:S.txt[k]}
+  function cl(k){return S.sw[k]&&ph&&S.swc[k]?S.altCol[k]:S.col[k]}
+  function line(cls,k){var d=h("div",cls),s=h("span");s.textContent=tx(k);s.style.color=cl(k);d.appendChild(s);return d}
+  if(S.useType){
+    var t=h("div","type"+(S.fill?" fill":"")+(S.adaptive?" adapt":""));
+    if(S.fill)t.style.background=S.col.fill;else t.style.borderRightColor=S.col.div;
+    var a=line("tl","type");a.style.flex=S.useLow?"62":"1";t.appendChild(a);
+    if(S.useLow){var b=line("tl","low");b.style.flex="38";t.appendChild(b)}
+    board.appendChild(t);
+  }
+  var m=h("div","main");
+  [["l1","up"],["l2","dest"],["l3","en"]].forEach(function(r){m.appendChild(line("ln "+r[0],r[1]))});
+  board.appendChild(m);
+  fit(board);
+}
 
-  // fullscreen sign
-  var sign=$("sign"),taps=0,timer=null;
-  function enter(){
-    build($("signBoard"));
-    sign.classList.add("show");
-    var el=document.documentElement;
-    try{(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el)}catch(e){}
-    try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(function(){})}catch(e){}
-    try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}
-    setTimeout(function(){fit($("signBoard"))},60);
-  }
-  function leave(){
-    sign.classList.remove("show");
-    try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}catch(e){}
-    try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
-  }
-  $("apply").addEventListener("click",enter);
-  sign.addEventListener("click",function(){
-    taps++;clearTimeout(timer);
-    if(taps>=3){taps=0;leave();return}
-    timer=setTimeout(function(){taps=0},700);
-  });
+var phase=0,tm=null,pv=$("pvBoard"),sb=$("signBoard"),sign=$("sign");
+function draw(){render(pv,phase);if(sign.classList.contains("show"))render(sb,phase)}
+function sync(){ctrls.forEach(function(f){f()});EXTRA.forEach(function(f){f()});VIS.forEach(function(v){v[0].classList.toggle("hide",!v[1]())})}
+function refresh(){sync();draw();save()}
+function tick(){var want=anySw()?phase^1:0;if(want!==phase){phase=want;draw()}}
+function setTimer(){clearInterval(tm);tm=setInterval(tick,Math.max(500,S.interval*1000))}
+pv.onclick=function(){if(anySw()){phase^=1;draw()}};
+window.addEventListener("resize",draw);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+setTimer();refresh();
+
+/* fullscreen sign */
+var taps=0,timer=null;
+function enter(){
+  sign.classList.add("show");
+  var el=document.documentElement;
+  try{(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el)}catch(e){}
+  try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(function(){})}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}
+  draw();setTimeout(draw,250);
+}
+function leave(){
+  sign.classList.remove("show");
+  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}catch(e){}
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
+}
+$("apply").addEventListener("click",enter);
+sign.addEventListener("click",function(){
+  taps++;clearTimeout(timer);
+  if(taps>=3){taps=0;leave();return}
+  timer=setTimeout(function(){taps=0},700);
+});
 })();
 </script>
 </body>
